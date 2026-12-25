@@ -628,7 +628,7 @@ task.spawn(function()
             local xColor = handDrive.R.rollActive and "#00ffff" or "#ff9933"
 
             lbl.Text =
-                ' <font color="#aaddff">Made by v0xtf</font>\n'..
+                ' <font color="#aaddff">Made by v0xt</font>\n'..
                 ' <font color="#00ffff">[VR Hands :: No-VR]</font>\n'..
                 ' <font color="#ffffff">------------------------------------------------------------</font>\n'..
                 row("-- LEFT HAND --",              "-- RIGHT HAND --",              LH, RH)..
