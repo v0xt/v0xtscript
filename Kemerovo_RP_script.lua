@@ -1,3 +1,548 @@
+-- language: Luau, target: Roblox (Kemerovo RP)
+-- Gate UI: blocks the legacy script below. Shows project rules, requires
+-- reading to the bottom + a 45s timer, then unloads cleanly.
+-- Legacy code stays below the early return; none of it executes.
+
+local function init_rules_gate()
+    local Players = game:GetService("Players")
+    local RunService = game:GetService("RunService")
+    local LocalPlayer = Players.LocalPlayer
+
+    local READ_SECONDS = 45
+    local BOTTOM_TOLERANCE = 20
+
+    local COLOR_CARD = Color3.fromRGB(20, 21, 27)
+    local COLOR_PANEL = Color3.fromRGB(12, 13, 17)
+    local COLOR_ACCENT = Color3.fromRGB(255, 82, 82)
+    local COLOR_TEXT = Color3.fromRGB(228, 231, 238)
+    local COLOR_LOCKED = Color3.fromRGB(66, 68, 78)
+    local COLOR_LOCKED_TEXT = Color3.fromRGB(184, 187, 196)
+    local COLOR_UNLOCKED = Color3.fromRGB(40, 168, 84)
+
+    local RULES_TEXT = [==[
+ОБЩИЕ ПРАВИЛА
+
+1.0 НонРП (НРП)
+Не относящееся к ролевой игре поведение: игнорирование отыгровок партнёра, отказ от взаимодействия, использование внутриигровых механик для получения выгоды вне РП-контекста.
+Наказание: 15-25m jail / 1d-7d ban
+
+1.1 Помеха РП-процессу
+Намеренное создание препятствий для ролевого процесса других игроков. Примеры: блокировка прохода/въезда, хаотичная стрельба в воздух рядом с местом РП, постоянное вмешательство в чужую отыгровку без причины, использование транспорта для тарана мест массового скопления игроков.
+Наказание: kick / 15-20m jail / 1d-3d ban
+
+1.2 НонРП Драйв (НРД)
+Вождение, невозможное в реальной жизни или не соответствующее дорожным условиям: езда вне дороги, по тротуарам, газонам, ж/д рельсам, заезд в интерьеры зданий.
+Наказание: 5-10m jail / 1d ban
+
+1.3 НонРП Внешний вид
+Запрещены неэстетичные, нереалистичные и нарушающие политику Roblox элементы внешности. Категорически запрещено: Откровенная и сексуализированная одежда: прозрачная одежда, чрезмерно облегающие наряды, акцентирующие внимание на груди, бёдрах или ягодицах, а также одежда с непристойными надписями или изображениями. Элементы, имитирующие наготу: использование текстур телесного цвета, создающих впечатление отсутствия одежды, изображение сосков, гениталий или чрезмерное выделение ягодичной складки. Нацистская символика и символика ненависти: свастика, красные нарукавные повязки, а также любые комбинации предметов, создающие образ, связанный с нацизмом (например, чёрный костюм + повязка + усы). Аксессуары и костюмы игроков: нечеловеческие конечности, костюмы, не вписывающиеся в РП и не соответствующие реалистичному РП. Для госструктур: кастомная униформа из маркетплейса разрешена, если она не противоречит данному пункту и общим правилам Roblox.
+Наказание: 30-40m jail / 1d-3d ban
+
+DM, SK, TK, RVK
+
+2.0 DM (DeathMatch)
+Убийство или нанесение урона игроку без ролевой причины (не было словесного конфликта, угрозы, агрессивных действий в ваш адрес). Убийство "за компанию" или "просто так" также попадает под этот пункт.
+Наказание: 30-45m jail / 1d-3d ban
+
+2.1 SK (SpawnKill)
+Убийство игрока в момент его возрождения на спавне, когда он ещё не может полноценно реагировать.
+Наказание: 30-45m jail / 1d-3d ban
+
+2.2 TK (TeamKill)
+Убийство или умышленное нанесение урона союзнику по команде.
+Наказание: 20-25m jail / 1d-3d ban
+
+2.3 Массовый ДМ
+Убийство трёх и более игроков в короткий промежуток времени без должной ролевой причины.
+Наказание: 3d-7d-14d ban
+
+2.4 RVK (RevengeKill)
+Убийство игрока с целью мести за предыдущую смерть, если с момента инцидента не прошло достаточно времени и не было новой отыгровки конфликта. Запрещено возвращаться на место своей смерти в течение 5 минут (согласно правилу NLR).
+Наказание: 20-30m jail / 1d-7d ban
+
+POWERGAMING, БАГОЮЗ И ПО
+
+3.0 PG (PowerGaming)
+Выполнение действий, физически невозможных в реальности: победа в рукопашной против 3+ вооружённых противников, прыжки с большой высоты без последствий, преувеличение физических возможностей персонажа.
+Наказание: 20-25m jail / 1d-7d ban
+
+3.1 Багоюз (BugAbuse)
+Использование недоработок игры для получения преимущества: проход сквозь текстуры, дюп валюты, багоюз анимаций. Случайное попадание в баг должно быть сразу сообщено администрации.
+Наказание: Незначительные баги: 3d-7d-14d ban; значительные баги: 14d-30d-60d ban / perm ban
+
+3.2 Обход бана (BanEvade)
+Создание нового аккаунта для игры во время действующего наказания.
+Наказание: 60d-120d ban (на оба аккаунта) / perm ban
+
+3.3 Использование запрещённого ПО
+Использование любого стороннего ПО, читов, скриптов, эксплойтов для получения игрового преимущества. Администрация вправе запросить проверку ПК/телефона, отказ от проверки или выход во время неё приравнивается к признанию вины.
+Наказание: perm ban
+
+ПРАВИЛА ЧАТА
+
+4.0 Флуд в чате
+Спам более 3 однотипных сообщений подряд в чате.
+Наказание: kick
+
+4.1 Оскорбление родных
+Любые высказывания, порочащие честь и достоинство родственников игроков, в том числе завуалированные (например, "сирота", "детдомовец", намёки на родителей). Исключение: если это часть согласованного РП-процесса.
+Наказание: 3d-7d-14d-30d-60d ban
+
+4.2 Оскорбление игроков
+Грубые личные оскорбления, унижение, переход на личности. Исключение — оскорбления в рамках РП-конфликта, но без перехода на реальные национальности, убеждения или родных.
+Наказание: 3h-6h-12h / 1d-3d ban
+
+4.3 Оскорбление Администрации
+Прямые оскорбления, угрозы или клевета в адрес представителей администрации. Конструктивная критика допустима.
+Наказание: 3d-7d-14d-30d ban / perm ban
+
+4.4 Оскорбление проекта
+Прямые высказывания с целью унижения проекта, его механик или его команды ("Кемерово говно", "проект помойка"). Конструктивная критика и предложения по улучшению не являются нарушением.
+Наказание: 3d-7d-14d-30d ban / perm ban
+
+4.5 MG (MetaGaming)
+Использование информации из реальной жизни (из Discord/форума, голосовых чатов вне игры) в игровом процессе.
+Наказание: 10-15m jail / 1h-3h ban
+
+4.6 Дискриминация и разжигание ненависти
+Запрещены любые высказывания и действия в IC или OOC, направленные на дискриминацию, унижение или разжигание ненависти по признаку пола, гендера, расы, национальности, этнической принадлежности, религии, физиологических особенностей или состояния здоровья. Примеры: пародирование акцентов, шуточные высказывания над религиозными обычаями, оскорбления на фоне дефектов речи.
+Наказание: 60-120m jail / 3d-15d ban
+
+5.0 Упоминание наркотических средств
+Прямые названия реальных наркотиков в публичных чатах. В рамках РП торговля внутри игры разрешена, но обсуждение реальных веществ запрещено.
+Наказание: 10-15m jail
+
+5.1 Упоминание терроризма
+Угрозы терактов, призывы к насилию в реальной жизни, обсуждение реальных террористических организаций.
+Наказание: 1d-3d ban
+
+5.2 Реклама других проектов
+Публикация названий, ссылок на другие игровые проекты (сервера, игры) с целью переманивания игроков.
+Наказание: perm ban
+
+5.3 Реклама неофициальных организаций
+Создание и приглашение в ОПГ/банды/госструктуры, не прошедшие регистрацию у администрации проекта, если они имеют свой Discord-сервер или иную систему коммуникации вне сервера.
+Наказание: 14d-30d ban / perm ban
+
+ERP И УХОД ОТ РП
+
+6.0 ERP (EroticRP)
+Запрещены любые действия и отыгровки сексуального характера (обозначения половых актов, домогательства, словесные описания в чате, имитация движений). Допустим только намёк на романтику, но без детализации.
+Наказание: 3d-7d-30d-60d ban / perm ban
+
+6.1 Уход от РП
+Выход из игры или ресет в момент активного ролевого взаимодействия, перезаход на сервер для избегания последствий, а также игнорирование РП-действий партнёра (включая уход в АФК).
+Наказание: 20-25m jail / 1d-7d ban
+
+6.2 Отыгровки в свою сторону
+Использование команды /try или /do для получения фактов о другом игроке без его согласия (например: "/try Нашёл в кармане у гражданина пистолет"). Все действия, касающиеся других игроков, должны проходить через взаимную отыгровку.
+Наказание: 20-30m jail / 1d ban
+
+6.3 Выдача себя за администрацию
+Использование никнеймов, стиля общения, угроз от имени администрации, выдача себя за сотрудника проекта для получения преимущества или запугивания игроков.
+Наказание: 3d-7d-14d ban / perm ban
+
+6.4 Обман администрации
+Предоставление ложной информации в тикетах, жалобах, при общении с администрацией с целью введения их в заблуждение или получения выгоды.
+Наказание: 3d-7d-14d-30d ban / perm ban
+
+6.5 Наручники / Дубинка в ПВП
+Запрещено нападать на вооружённого игрока с дубинкой или наручниками в лоб. Разрешено только со спины.
+Наказание: 20-25m jail / 1d ban
+
+6.6 NLR
+После смерти персонаж забывает все события, произошедшие за последние 15 минут до смерти, а также всю информацию о группе лиц, участвовавшей в его смерти. Запрещено возвращаться на место гибели для мести.
+Наказание: 15-25m jail / 1d-3d ban
+
+ПОЛИТИКА, РЕЛИГИЯ, ФРАКЦИИ
+
+7.0 Любое упоминание политики
+Используйте код с осторожностью.
+Обсуждение реальных политических деятелей, партий, международных конфликтов, выборов и идеологий в любых игровых чатах. Даже в шуточной форме.
+Наказание: 1d-3d ban
+7.1 Оскорбление религий
+Уничижительные высказывания о любых религиозных конфессиях, их символах, обычаях и верующих. В рамках РП допустим конфликт на почве религий, но без перехода на реальные личности и без экстремизма.
+Наказание: 1d-3d-7d-14d ban
+7.2 Провокация полиции
+Умышленный вызов полиции для последующего их байтинга/убийства/похищения.
+Наказание: 15-20m jail / 1d ban
+7.3 Отыгровка несуществующего снаряжения
+Запрещается в устной или текстовой отыгровке заявлять о наличии у персонажа предметов, которых нет в его инвентаре (оружие, броня). Допускаются отыгровки ручки, блокнота и прочих вещей.
+Наказание: 20-30m jail / 1d-3d ban
+7.4 Отыгровка другой фракции
+Запрещается выдавать себя за сотрудника другой фракции, если вы не состоите в этой фракции и не имеете соответствующей роли. Это касается как формы одежды, так и словесных заявлений.
+Наказание: 15-20m jail / 12h-1d ban
+ПРОВОКАЦИИ, ЗЕЛЁНЫЕ ЗОНЫ И ВЫЗОВЫ АДМИНИСТРАЦИИ
+7.5 Запрет на "байт" и провокацию на нарушение правил
+Запрещено намеренно провоцировать других игроков на нарушение правил проекта: оскорблять с целью добиться нарушения правил, писать провокационные сообщения в чат с целью получить реакцию и пожаловаться администрации. Провокация приравнивается к нарушению и наказывается наравне с ответным нарушением.
+Наказание: 60-90m jail / 3d-30d ban / perm ban
+7.6 Запрет на стрельбу в зелёных зонах
+Запрещена любая стрельба, применение оружия и агрессивные действия в функциональных зелёных зонах, если это не часть спланированного РП-события с согласованием администрации. Зелёные зоны — это места безопасности, а не поле боя.
+Наказание: 15-25m jail / 3h-6h ban
+7.7 Запрет на вызов администрации без причины
+Запрещено вызывать администрацию без реальной необходимости: для решения бытовых вопросов, для "проверки", для жалоб на мелочи, для демонстрации нарушения, которое можно решить самостоятельно. Администрация — это не служба поддержки по любому поводу.
+Наказание: 15-30m jail / 6h-12h ban
+]==]
+
+    local function new(class_name, props, parent)
+        local instance = Instance.new(class_name)
+        for key, value in pairs(props) do
+            instance[key] = value
+        end
+        if parent then
+            instance.Parent = parent
+        end
+        return instance
+    end
+
+    -- ScreenGui: CoreGui with fallback to PlayerGui.
+    local gui = new("ScreenGui", {
+        Name = "KemerovoRulesGate",
+        IgnoreGuiInset = true,
+        ResetOnSpawn = false,
+        DisplayOrder = 999999,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    })
+
+    local mounted = false
+    if type(gethui) == "function" then
+        mounted = pcall(function()
+            gui.Parent = gethui()
+        end)
+    end
+    if not mounted or not gui.Parent then
+        mounted = pcall(function()
+            gui.Parent = game:GetService("CoreGui")
+        end)
+    end
+    if not mounted or not gui.Parent then
+        gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+    end
+
+    local backdrop = new("Frame", {
+        Name = "Backdrop",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+        BackgroundTransparency = 0.35,
+        BorderSizePixel = 0,
+        Active = true,
+        ZIndex = 1,
+    }, gui)
+
+    -- Swallows every click outside the card.
+    new("TextButton", {
+        Name = "InputBlocker",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        Selectable = false,
+        Active = true,
+        ZIndex = 2,
+    }, backdrop)
+
+    local card = new("Frame", {
+        Name = "Card",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromScale(0.92, 0.88),
+        BackgroundColor3 = COLOR_CARD,
+        BorderSizePixel = 0,
+        ZIndex = 3,
+    }, backdrop)
+
+    new("UISizeConstraint", {
+        MinSize = Vector2.new(300, 360),
+        MaxSize = Vector2.new(680, 600),
+    }, card)
+
+    new("UICorner", { CornerRadius = UDim.new(0, 16) }, card)
+
+    new("UIStroke", {
+        Color = COLOR_ACCENT,
+        Thickness = 1.5,
+        Transparency = 0.45,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+    }, card)
+
+    new("UIPadding", {
+        PaddingTop = UDim.new(0, 24),
+        PaddingBottom = UDim.new(0, 24),
+        PaddingLeft = UDim.new(0, 24),
+        PaddingRight = UDim.new(0, 24),
+    }, card)
+
+    -- First screen: warning.
+    local intro = new("Frame", {
+        Name = "Intro",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        ZIndex = 4,
+    }, card)
+
+    new("TextLabel", {
+        Name = "Title",
+        Size = UDim2.new(1, 0, 0, 86),
+        Position = UDim2.fromScale(0, 0),
+        BackgroundTransparency = 1,
+        Font = Enum.Font.GothamBold,
+        TextSize = 24,
+        TextColor3 = COLOR_ACCENT,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        LineHeight = 1.05,
+        Text = "⚠️ ВНИМАНИЕ: НАРУШЕНИЕ ПРАВИЛА ПРОЕКТА 3.3",
+        ZIndex = 5,
+    }, intro)
+
+    new("TextLabel", {
+        Name = "WarningText",
+        Size = UDim2.new(1, 0, 1, -(86 + 70)),
+        Position = UDim2.new(0, 0, 0, 86),
+        BackgroundTransparency = 1,
+        Font = Enum.Font.Gotham,
+        TextSize = 18,
+        TextColor3 = COLOR_TEXT,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        LineHeight = 1.15,
+        Text = "Использование стороннего ПО на сервере строго наказуемо. Запуск данного скрипта нарушает правило 3.3. Окно нельзя закрыть, пока вы не ознакомитесь с правилами проекта.",
+        ZIndex = 5,
+    }, intro)
+
+    local read_button = new("TextButton", {
+        Name = "ReadButton",
+        AnchorPoint = Vector2.new(0.5, 1),
+        Position = UDim2.fromScale(0.5, 1),
+        Size = UDim2.new(0.72, 0, 0, 52),
+        BackgroundColor3 = Color3.fromRGB(214, 48, 48),
+        BorderSizePixel = 0,
+        Font = Enum.Font.GothamBold,
+        TextScaled = true,
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        Text = "Прочитать правила",
+        AutoButtonColor = true,
+        ZIndex = 5,
+    }, intro)
+    new("UICorner", { CornerRadius = UDim.new(0, 10) }, read_button)
+    new("UITextSizeConstraint", {
+        MinTextSize = 11,
+        MaxTextSize = 18,
+    }, read_button)
+
+    -- Second screen: rules + gated close button.
+    local rules_screen = new("Frame", {
+        Name = "RulesScreen",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Visible = false,
+        ZIndex = 4,
+    }, card)
+
+    new("TextLabel", {
+        Name = "RulesHeader",
+        Size = UDim2.new(1, 0, 0, 30),
+        Position = UDim2.fromScale(0, 0),
+        BackgroundTransparency = 1,
+        Font = Enum.Font.GothamBold,
+        TextSize = 19,
+        TextColor3 = COLOR_ACCENT,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Text = "ПРАВИЛА ПРОЕКТА KEMEROVO RP",
+        ZIndex = 5,
+    }, rules_screen)
+
+    local scroll = new("ScrollingFrame", {
+        Name = "RulesScroll",
+        Position = UDim2.new(0, 0, 0, 40),
+        Size = UDim2.new(1, 0, 1, -(40 + 66)),
+        BackgroundColor3 = COLOR_PANEL,
+        BorderSizePixel = 0,
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+        ScrollBarThickness = 6,
+        ScrollBarImageColor3 = COLOR_ACCENT,
+        VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar,
+        ElasticBehavior = Enum.ElasticBehavior.Never,
+        ZIndex = 5,
+    }, rules_screen)
+    new("UICorner", { CornerRadius = UDim.new(0, 10) }, scroll)
+
+    new("UIListLayout", {
+        FillDirection = Enum.FillDirection.Vertical,
+        HorizontalAlignment = Enum.HorizontalAlignment.Center,
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, 0),
+    }, scroll)
+
+    new("Frame", {
+        Name = "TopSpacer",
+        Size = UDim2.new(1, 0, 0, 12),
+        BackgroundTransparency = 1,
+        LayoutOrder = 1,
+        ZIndex = 5,
+    }, scroll)
+
+    new("TextLabel", {
+        Name = "RulesText",
+        Size = UDim2.new(1, -28, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        Font = Enum.Font.Gotham,
+        TextSize = 15,
+        TextColor3 = COLOR_TEXT,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        LineHeight = 1.08,
+        Text = RULES_TEXT,
+        LayoutOrder = 2,
+        ZIndex = 6,
+    }, scroll)
+
+    new("Frame", {
+        Name = "BottomSpacer",
+        Size = UDim2.new(1, 0, 0, 14),
+        BackgroundTransparency = 1,
+        LayoutOrder = 3,
+        ZIndex = 5,
+    }, scroll)
+
+    local close_button = new("TextButton", {
+        Name = "CloseButton",
+        AnchorPoint = Vector2.new(0.5, 1),
+        Position = UDim2.fromScale(0.5, 1),
+        Size = UDim2.new(0.86, 0, 0, 52),
+        BackgroundColor3 = COLOR_LOCKED,
+        BorderSizePixel = 0,
+        Font = Enum.Font.GothamBold,
+        TextScaled = true,
+        TextColor3 = COLOR_LOCKED_TEXT,
+        Text = string.format("Прочитайте правила — осталось %d с", READ_SECONDS),
+        AutoButtonColor = false,
+        ZIndex = 5,
+    }, rules_screen)
+    new("UICorner", { CornerRadius = UDim.new(0, 10) }, close_button)
+    new("UITextSizeConstraint", {
+        MinTextSize = 10,
+        MaxTextSize = 18,
+    }, close_button)
+
+    -- State.
+    local reading_started = false
+    local scrolled_bottom = false
+    local time_left = READ_SECONDS
+    local finished = false
+    local connections = {}
+
+    local function track(connection)
+        table.insert(connections, connection)
+        return connection
+    end
+
+    local function refresh_close_button()
+        if finished then
+            return
+        end
+        if time_left > 0 then
+            close_button.Text = string.format("Прочитайте правила — осталось %d с", math.ceil(time_left))
+            close_button.BackgroundColor3 = COLOR_LOCKED
+            close_button.TextColor3 = COLOR_LOCKED_TEXT
+            close_button.AutoButtonColor = false
+        elseif not scrolled_bottom then
+            close_button.Text = "Прокрутите правила до конца"
+            close_button.BackgroundColor3 = COLOR_LOCKED
+            close_button.TextColor3 = COLOR_LOCKED_TEXT
+            close_button.AutoButtonColor = false
+        else
+            close_button.Text = "Я прочитал правила — Выгрузить"
+            close_button.BackgroundColor3 = COLOR_UNLOCKED
+            close_button.TextColor3 = Color3.fromRGB(255, 255, 255)
+            close_button.AutoButtonColor = true
+        end
+    end
+
+    local function update_scrolled_bottom()
+        if scrolled_bottom or finished or not reading_started then
+            return
+        end
+        local window_height = scroll.AbsoluteWindowSize.Y
+        local canvas_height = scroll.AbsoluteCanvasSize.Y
+        if window_height <= 0 or canvas_height <= 0 then
+            return
+        end
+        local max_scroll = math.max(canvas_height - window_height, 0)
+        local position_y = math.clamp(scroll.CanvasPosition.Y, 0, max_scroll)
+        if max_scroll - position_y <= BOTTOM_TOLERANCE then
+            scrolled_bottom = true
+            refresh_close_button()
+        end
+    end
+
+    local function start_reading()
+        if reading_started or finished then
+            return
+        end
+        reading_started = true
+        intro.Visible = false
+        rules_screen.Visible = true
+        time_left = READ_SECONDS
+        refresh_close_button()
+
+        track(RunService.RenderStepped:Connect(update_scrolled_bottom))
+
+        task.spawn(function()
+            local deadline = os.clock() + READ_SECONDS
+            while not finished do
+                local remaining = deadline - os.clock()
+                if remaining <= 0 then
+                    time_left = 0
+                    refresh_close_button()
+                    break
+                end
+                time_left = remaining
+                refresh_close_button()
+                task.wait(0.1)
+            end
+        end)
+    end
+
+    local function shutdown()
+        if finished then
+            return
+        end
+        finished = true
+        for _, connection in ipairs(connections) do
+            connection:Disconnect()
+        end
+        table.clear(connections)
+        gui:Destroy()
+    end
+
+    track(read_button.MouseButton1Click:Connect(start_reading))
+
+    track(close_button.MouseButton1Click:Connect(function()
+        if not reading_started or time_left > 0 or not scrolled_bottom then
+            return
+        end
+        shutdown()
+    end))
+
+    refresh_close_button()
+end
+
+init_rules_gate()
+do
+    return
+end
+
+-- ==========================================
+-- LEGACY CODE BELOW — UNREACHABLE (kept for structure)
+-- ==========================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
